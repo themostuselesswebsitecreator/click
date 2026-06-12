@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bare Hands Clicker</title>
+
+<style>
+body {
+    background: #008080;
+    font-family: Tahoma, Verdana, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+/* ASCENSION LIGHT OVERLAY */
+#light {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 2s ease;
+    z-index: 999;
+}
+
+/* FINAL BLACK SCREEN */
+#blackout {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: black;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 3s ease;
+    z-index: 1000;
+}
+
+/* WINDOW */
+.window {
+    width: 420px;
+    background: #c0c0c0;
+    border: 2px solid #ffffff;
+    border-right-color: #404040;
+    border-bottom-color: #404040;
+    position: relative;
+    z-index: 2;
+}
+
+/* TITLE BAR */
+.titlebar {
+    background: linear-gradient(90deg, #000080, #1084d0);
+    color: white;
+    font-size: 12px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 6px;
+}
+
+.titlebar .title {
+    font-weight: bold;
+}
+
+.window-controls {
+    display: flex;
+}
+
+.btn {
+    width: 18px;
+    height: 18px;
+    margin-left: 2px;
+    background: #c0c0c0;
+    border: 1px solid #ffffff;
+    border-right-color: #404040;
+    border-bottom-color: #404040;
+    font-size: 10px;
+    text-align: center;
+}
+
+/* CONTENT */
+.content {
+    padding: 14px;
+}
+
+#counter {
+    font-size: 16px;
+    margin-bottom: 12px;
+    color: #000;
+}
+
+button {
+    width: 140px;
+    height: 40px;
+    background: #c0c0c0;
+    border: 2px solid #ffffff;
+    border-right-color: #404040;
+    border-bottom-color: #404040;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+button:active {
+    border-top-color: #404040;
+    border-left-color: #404040;
+    border-right-color: #ffffff;
+    border-bottom-color: #ffffff;
+}
+
+#status {
+    margin-top: 10px;
+    font-size: 11px;
+}
+
+.danger {
+    color: red;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="light"></div>
+<div id="blackout"></div>
+
+<div class="window" id="gameWindow">
+
+    <div class="titlebar">
+        <div class="title">Bare Hands Clicker.exe</div>
+        <div class="window-controls">
+            <div class="btn">_</div>
+            <div class="btn">□</div>
+            <div class="btn">X</div>
+        </div>
+    </div>
+
+    <div class="content">
+        <div id="counter">0 / 1,000,000</div>
+        <button id="clickBtn">Click</button>
+        <div id="status"></div>
+    </div>
+
+</div>
+
+<script>
+let count = 0;
+const goal = 1_000_000;
+
+let lastClicks = [];
+let lockedUntil = 0;
+let ascended = false;
+
+const counterEl = document.getElementById("counter");
+const statusEl = document.getElementById("status");
+const btn = document.getElementById("clickBtn");
+const light = document.getElementById("light");
+const blackout = document.getElementById("blackout");
+const gameWindow = document.getElementById("gameWindow");
+
+function updateUI() {
+    counterEl.textContent = `${count.toLocaleString()} / 1,000,000`;
+
+    if (count >= goal && !ascended) {
+        ascended = true;
+        startAscension();
+    }
+}
+
+function startAscension() {
+    btn.disabled = true;
+    statusEl.textContent = "Something changes...";
+
+    // step 1: light begins
+    setTimeout(() => {
+        light.style.opacity = "1";
+        statusEl.textContent = "You are leaving the system...";
+    }, 800);
+
+    // step 2: full white
+    setTimeout(() => {
+        gameWindow.style.opacity = "0.2";
+    }, 2500);
+
+    // step 3: fade to black
+    setTimeout(() => {
+        light.style.opacity = "0";
+        blackout.style.opacity = "1";
+    }, 4200);
+
+    // step 4: final silence
+    setTimeout(() => {
+        statusEl.textContent = "";
+    }, 6000);
+}
+
+function detectAutoClick(now) {
+    lastClicks.push(now);
+    if (lastClicks.length > 12) lastClicks.shift();
+
+    if (lastClicks.length < 6) return false;
+
+    let intervals = [];
+    for (let i = 1; i < lastClicks.length; i++) {
+        intervals.push(lastClicks[i] - lastClicks[i - 1]);
+    }
+
+    let avg = intervals.reduce((a,b)=>a+b,0) / intervals.length;
+    let variance = intervals.reduce((a,b)=>a + Math.pow(b - avg, 2), 0) / intervals.length;
+
+    return avg < 120 && variance < 15;
+}
+
+btn.addEventListener("click", () => {
+    if (ascended) return;
+
+    const now = performance.now();
+
+    if (now < lockedUntil) {
+        statusEl.innerHTML = "<span class='danger'>Input paused.</span>";
+        return;
+    }
+
+    if (detectAutoClick(now)) {
+        lockedUntil = now + 3000;
+        statusEl.innerHTML = "<span class='danger'>Suspicious input detected.</span>";
+        return;
+    }
+
+    count++;
+    updateUI();
+});
+
+updateUI();
+</script>
+
+</body>
+</html>
